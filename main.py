@@ -9,16 +9,19 @@ GROUPS=json.loads((ROOT/'plataformas.json').read_text(encoding='utf8')); PLAT=[p
 class Store:
  def __init__(self):
   self.c=sqlite3.connect(DB); self.c.execute('CREATE TABLE IF NOT EXISTS games(id TEXT PRIMARY KEY, data TEXT NOT NULL)'); self.c.execute('CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY)')
-  if not self.c.execute("SELECT 1 FROM meta WHERE key='seed'").fetchone():
+  if not self.c.execute("SELECT 1 FROM meta WHERE key='physical_seed_v23'").fetchone() or not any(g.get('physical')=='Sim' for g in self.all()):
+   with sqlite3.connect(str(DB)+'.pre-v23.bak') as backup: self.c.backup(backup)
    with self.c:
     self.add_catalog(json.loads((ROOT/'catalogo.json').read_text(encoding='utf8')))
-    self.c.execute("INSERT INTO meta VALUES ('seed')")
+    self.c.execute("INSERT OR IGNORE INTO meta VALUES ('physical_seed_v23')")
  def add_catalog(self,items):
   existing={(g['console'],g['name'].strip().casefold()):g for g in self.all()}
   for g in items:
    if not isinstance(g,dict) or g.get('console') not in PLAT or not g.get('name') or not g.get('id'): raise ValueError('Registro inválido')
+   if g.get('physical')!='Sim': continue
    key=(g['console'],g['name'].strip().casefold())
-   if key in existing: continue
+   if key in existing:
+    old=existing[key]; old.update(physical='Sim',source=g.get('source',old.get('source',''))); self.put(old); continue
    if self.c.execute('SELECT 1 FROM games WHERE id=?',(g['id'],)).fetchone(): continue
    g=dict(g); g.update(owned=False,wish=False,price=0,date=''); self.put(g); existing[key]=g
  def all(self): return [json.loads(r[0]) for r in self.c.execute('SELECT data FROM games')]
@@ -33,7 +36,7 @@ class Editor(QDialog):
   super().__init__(parent); self.setWindowTitle('Dados do jogo'); self.g=dict(g); f=QFormLayout(self); self.fields={}
   for k,label in [('name','Nome'),('console','Console'),('region','Região'),('serial','Serial'),('physical','Mídia física'),('release_status','Situação do lançamento'),('release_date','Data de lançamento'),('source','Fonte de confirmação'),('price','Valor pago (R$)'),('date','Data (AAAA-MM-DD)'),('cover','URL da capa'),('notes','Observações'),('owned','Possuo'),('wish','Lista de desejos')]:
    if k in ('owned','wish'): w=QComboBox(); w.addItems(['Não','Sim']); w.setCurrentIndex(1 if g.get(k) else 0)
-   elif k in ('console','physical','release_status'): w=QComboBox(); w.addItems(PLAT if k=='console' else ['A verificar','Lançado','Pré-venda','Anunciado'] if k=='release_status' else ['A verificar','Sim','Não']); val=str(g.get(k,'')); w.setCurrentText(val)
+   elif k in ('console','physical','release_status'): w=QComboBox(); w.addItems(PLAT if k=='console' else ['A verificar','Lançado','Pré-venda','Anunciado'] if k=='release_status' else ['Sim']); val=str(g.get(k,'')); w.setCurrentText(val)
    elif k=='price': w=QDoubleSpinBox(); w.setMaximum(10000000); w.setValue(float(g.get(k) or 0))
    else: w=QLineEdit(str(g.get(k) or ''))
    self.fields[k]=w; f.addRow(label,w)
@@ -44,7 +47,7 @@ class Editor(QDialog):
   super().accept()
 class Window(QMainWindow):
  def __init__(self):
-  super().__init__(); self.s=Store(); self.setWindowTitle('Game Collection Manager • Community Edition'); self.resize(1250,800); self.page=0; root=QWidget(); self.setCentralWidget(root); l=QVBoxLayout(root); title=QLabel('GAME COLLECTION  /  COMMUNITY EDITION'); title.setStyleSheet('font-size:25px;font-weight:bold;color:#80b4ff'); l.addWidget(title); self.metrics=QLabel(); self.metrics.setStyleSheet('font-size:20px;padding:18px;background:#17263b;border-radius:10px'); l.addWidget(self.metrics)
+  super().__init__(); self.s=Store(); self.setWindowTitle('Game Collection Manager — v2.4'); self.resize(1250,800); self.page=0; root=QWidget(); self.setCentralWidget(root); l=QVBoxLayout(root); title=QLabel('GAME COLLECTION MANAGER  /  MÍDIAS FÍSICAS  •  v2.4'); title.setStyleSheet('font-size:25px;font-weight:bold;color:#80b4ff'); l.addWidget(title); self.metrics=QLabel(); self.metrics.setStyleSheet('font-size:20px;padding:18px;background:#17263b;border-radius:10px'); l.addWidget(self.metrics)
   self.progress=QTreeWidget(); self.progress.setHeaderLabels(['Fabricante / console','Adquiridos / catálogo','Progresso']); self.progress.setMaximumHeight(190); self.progress.setColumnWidth(0,300); self.progress.setColumnWidth(1,220); l.addWidget(self.progress)
   bar=QHBoxLayout(); l.addLayout(bar); self.search=QLineEdit(); self.search.setPlaceholderText('Pesquisar nome, região ou serial'); bar.addWidget(self.search,2); self.maker=QComboBox(); self.maker.addItems(['Todos os fabricantes',*GROUPS]); bar.addWidget(self.maker); self.console=QComboBox(); bar.addWidget(self.console); self.status=QComboBox(); self.status.addItems(['Todos','Adquiridos','Faltantes','Desejos','Japão','Pré-venda','Anunciado','Lançado']); bar.addWidget(self.status)
   for label,fn in [('Novo jogo',self.new),('Editar',self.edit),('Excluir',self.delete),('Importar catálogo',self.import_catalog),('Backup',self.backup),('Restaurar',self.restore)]: b=QPushButton(label); b.clicked.connect(fn); bar.addWidget(b)
@@ -54,13 +57,17 @@ class Window(QMainWindow):
   self.console.blockSignals(True); self.console.clear(); self.console.addItems(['Todos os consoles',*GROUPS.get(self.maker.currentText(),PLAT)]); self.console.blockSignals(False)
   if hasattr(self,'games'): self.filter()
  def refresh(self):
-  self.games=self.s.all(); n=len(self.games); owned=sum(bool(g.get('owned')) for g in self.games); price=sum(float(g.get('price') or 0) for g in self.games if g.get('owned')); self.metrics.setText(f'CATÁLOGO  {n:,}     |     ADQUIRIDOS  {owned:,}     |     FALTANTES  {n-owned:,}     |     INVESTIDO  R$ {price:,.2f}'); self.progress.clear(); counts={}
+  self.games=[g for g in self.s.all() if g.get('physical')=='Sim' and g.get('console') in PLAT]; n=len(self.games); owned=sum(bool(g.get('owned')) for g in self.games); price=sum(float(g.get('price') or 0) for g in self.games if g.get('owned')); self.metrics.setText(f'CATÁLOGO  {n:,}     |     ADQUIRIDOS  {owned:,}     |     FALTANTES  {n-owned:,}     |     INVESTIDO  R$ {price:,.2f}'); self.progress.clear(); counts={}
   for g in self.games:
    p=g['console']; a,b=counts.get(p,(0,0)); counts[p]=(a+bool(g.get('owned')),b+1)
   for m,ps in GROUPS.items():
-   a=sum(counts.get(p,(0,0))[0] for p in ps); b=sum(counts.get(p,(0,0))[1] for p in ps); top=QTreeWidgetItem([m,f'{a} / {b}',f'{100*a/b if b else 0:.1f}%']); self.progress.addTopLevelItem(top)
+   a=sum(counts.get(p,(0,0))[0] for p in ps); b=sum(counts.get(p,(0,0))[1] for p in ps)
+   if not b: continue
+   top=QTreeWidgetItem([m,f'{a} / {b}',f'{100*a/b if b else 0:.1f}%']); self.progress.addTopLevelItem(top)
    for p in ps:
-    a,b=counts.get(p,(0,0)); top.addChild(QTreeWidgetItem([p,f'{a} / {b}',f'{100*a/b if b else 0:.1f}%']))
+    a,b=counts.get(p,(0,0))
+    if not b: continue
+    top.addChild(QTreeWidgetItem([p,f'{a} / {b}',f'{100*a/b if b else 0:.1f}%']))
   self.filter()
  def filter(self,*args):
   if not hasattr(self,'games'): return

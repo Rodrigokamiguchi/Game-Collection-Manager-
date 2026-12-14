@@ -9,109 +9,19 @@
     "PS5"
   ],
   "Nintendo": [
-    "Famicom Disk System",
     "GameCube",
-    "Game Boy",
-    "Game Boy Advance",
-    "Game Boy Color",
-    "New Nintendo 3DS",
-    "Nintendo 3DS",
-    "Nintendo 64",
-    "Nintendo 64DD",
-    "Nintendo DS",
-    "NES / Famicom",
-    "Nintendo Switch",
-    "Pokémon Mini",
-    "Sufami Turbo",
-    "Super Nintendo",
-    "Virtual Boy",
-    "Wii",
-    "Wii U",
-    "Nintendo Switch 2"
+    "Wii"
   ],
   "SEGA": [
-    "Sega 32X",
     "Dreamcast",
-    "Game Gear",
-    "Master System",
     "Sega CD",
-    "Mega Drive",
-    "SG-1000",
     "Sega Saturn"
   ],
   "Microsoft": [
     "Xbox",
-    "Xbox 360",
-    "Xbox One",
-    "Xbox Series X/S"
-  ],
-  "Atari": [
-    "Atari 2600",
-    "Atari 5200",
-    "Atari 7800",
-    "Atari Jaguar",
-    "Atari Lynx",
-    "Atari XEGS"
+    "Xbox 360"
   ],
   "SNK": [
-    "Neo Geo AES",
-    "Neo Geo MVS",
-    "Neo Geo CD",
-    "Neo Geo Pocket",
-    "Neo Geo Pocket Color"
-  ],
-  "NEC": [
-    "PC Engine / TurboGrafx-16",
-    "PC Engine CD",
-    "SuperGrafx",
-    "PC-FX"
-  ],
-  "3DO": [
-    "3DO Interactive Multiplayer"
-  ],
-  "Bandai": [
-    "WonderSwan",
-    "WonderSwan Color",
-    "SwanCrystal",
-    "Playdia"
-  ],
-  "Coleco": [
-    "ColecoVision"
-  ],
-  "Mattel": [
-    "Intellivision"
-  ],
-  "Magnavox": [
-    "Odyssey",
-    "Odyssey 2"
-  ],
-  "Philips": [
-    "CD-i"
-  ],
-  "Fairchild": [
-    "Channel F"
-  ],
-  "GCE": [
-    "Vectrex"
-  ],
-  "Commodore": [
-    "Amiga CD32",
-    "Amiga CDTV"
-  ],
-  "Nokia": [
-    "N-Gage"
-  ],
-  "Tiger Telematics": [
-    "Gizmondo"
-  ],
-  "OUYA": [
-    "Ouya"
-  ],
-  "Evercade": [
-    "Evercade"
-  ],
-  "Computadores": [
-    "PC",
-    "Steam Deck"
+    "Neo Geo CD"
   ]
 }

@@ -1,0 +1,27 @@
+{
+  "Sony": [
+    "PS1",
+    "PS2",
+    "PSP",
+    "PS3",
+    "PS Vita",
+    "PS4",
+    "PS5"
+  ],
+  "Nintendo": [
+    "GameCube",
+    "Wii"
+  ],
+  "SEGA": [
+    "Dreamcast",
+    "Sega CD",
+    "Sega Saturn"
+  ],
+  "Microsoft": [
+    "Xbox",
+    "Xbox 360"
+  ],
+  "SNK": [
+    "Neo Geo CD"
+  ]
+}
